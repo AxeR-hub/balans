@@ -6,3 +6,5 @@ xcuserdata/
 .env*
 *.p12
 *.mobileprovision
+Balance.xcodeproj/
+.swiftpm/

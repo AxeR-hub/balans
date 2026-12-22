@@ -14,3 +14,6 @@ jobs:
         with:
           persist-credentials: false
       - run: swift test
+      - run: brew install xcodegen
+      - run: xcodegen generate
+      - run: xcodebuild -project Balance.xcodeproj -scheme Balance -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
