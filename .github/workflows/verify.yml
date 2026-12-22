@@ -7,14 +7,18 @@ permissions:
   contents: read
 jobs:
   verify:
-    runs-on: macos-latest
+    runs-on: macos-15-intel
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
       - run: swift test
-      - run: brew install xcodegen
+      - run: command -v xcodegen || brew install --force-bottle xcodegen
+        timeout-minutes: 5
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: '1'
+          HOMEBREW_NO_INSTALL_CLEANUP: '1'
       - run: xcodegen generate
       - name: Test first expense on a fresh iPhone simulator
         run: |

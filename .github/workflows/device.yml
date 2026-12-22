@@ -9,16 +9,22 @@ permissions:
 
 jobs:
   device:
-    runs-on: macos-26-intel
+    runs-on: macos-15-intel
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
       - name: Generate project
+        timeout-minutes: 5
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: '1'
+          HOMEBREW_NO_INSTALL_CLEANUP: '1'
         run: |
           set -euo pipefail
-          command -v xcodegen || brew install xcodegen
+          xcodebuild -version
+          command -v xcodegen || brew install --force-bottle xcodegen
+          xcodegen --version
           xcodegen generate
       - name: Build unsigned iPhone app
         run: |
