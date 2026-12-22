@@ -1,6 +1,14 @@
 import Foundation
 
 public enum BankDraft {
+    private static func rejected(_ value: String) -> Bool {
+        let text = value.uppercased()
+        let blocked = ["OTP", "CODE", "KOD", "DECLIN", "DENIED", "FAILED", "REFUND",
+                       "REVERSE", "CANCEL", "OTKAZ", "OTKLON", "VOZVRAT", "OTMEN",
+                       "PEREVOD", "TRANSFER", "OPLATA", "OSTATOK", "BALANCE", "PASSWORD"]
+        return blocked.contains { text.contains($0) }
+    }
+
     /// Accept only a complete purchase message. Never scan for the first number.
     public static func amount(in text: String) -> Int64? {
         guard text.utf8.count <= 512 else { return nil }
@@ -18,6 +26,7 @@ public enum BankDraft {
             guard headers.contains(lines[0].lowercased()), !merchant.isEmpty,
                   merchant.count <= 80, merchant.contains(where: { $0.isLetter }),
                   !merchant.contains(where: { $0.isNumber }),
+                  !rejected(merchant),
                   !denied.contains(where: { merchant.contains($0) }) else { return nil }
             return labeledAmount(lines[2])
         }
@@ -75,10 +84,7 @@ public enum BankDraft {
         }
         let merchant = field(4)
         let location = merchant + " " + field(5)
-        let blocked = ["OTP", "CODE", "KOD", "DECLIN", "DENIED", "FAILED", "REFUND",
-                       "REVERSE", "CANCEL", "OTKAZ", "OTKLON", "VOZVRAT", "OTMEN",
-                       "PEREVOD", "TRANSFER", "OPLATA", "OSTATOK", "BALANCE", "PASSWORD"]
-        guard !blocked.contains(where: { location.contains($0) }),
+        guard !rejected(location),
               !merchant.hasSuffix(" "), !field(5).hasSuffix(" "),
               let cents = try? BYN.parse(field(1)), cents > 0,
               field(7) == "0.00" || (try? BYN.parse(field(7))) != nil,
