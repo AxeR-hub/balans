@@ -30,8 +30,7 @@ struct Overview: View {
 
     private func monthlyExpenses(_ now: Date) -> String {
         let month = expenses.filter { calendar.isDate($0.date, equalTo: now, toGranularity: .month) }
-        guard let total = sum(month.map(\.cents)) else { return "Ошибка суммы" }
-        return BYN.format(total) + " BYN"
+        return BYN.reportLabel(month.reduce(Decimal.zero) { $0 + Decimal($1.cents) })
     }
 
     var body: some View {

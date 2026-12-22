@@ -11,13 +11,7 @@ struct AnalyticsView: View {
         let amount: Decimal
         let color: Color
         var value: Double { NSDecimalNumber(decimal: amount).doubleValue / 100 }
-        var label: String {
-            if amount <= Decimal(Int64.max), amount >= Decimal(Int64.min) {
-                return BYN.format(NSDecimalNumber(decimal: amount).int64Value) + " BYN"
-            }
-            return (amount / 100).formatted(.number.precision(.fractionLength(2))
-                .locale(Locale(identifier: "ru_BY"))) + " BYN"
-        }
+        var label: String { BYN.reportLabel(amount) }
     }
 
     private let accent = Color(red: 0.1, green: 0.82, blue: 0.59)

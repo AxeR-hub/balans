@@ -11,6 +11,14 @@ func addCents(_ a: Int64, _ b: Int64) throws -> Int64 {
 }
 
 public enum BYN {
+    /// Decimal is an integral number of kopecks, even for totals above Int64.
+    static func reportLabel(_ cents: Decimal) -> String {
+        let raw = NSDecimalNumber(decimal: abs(cents)).stringValue
+        let digits = String(repeating: "0", count: max(0, 3 - raw.count)) + raw
+        let sign = cents < 0 ? "-" : ""
+        return sign + String(digits.dropLast(2)) + "," + String(digits.suffix(2)) + " BYN"
+    }
+
     /// Manual amounts must already fit the minor unit. No silent rounding.
     public static func parse(_ text: String) throws -> Int64 {
         let parts = text.trimmingCharacters(in: .whitespacesAndNewlines)

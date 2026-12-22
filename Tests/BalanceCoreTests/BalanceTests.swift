@@ -91,4 +91,28 @@ final class BalanceTests: XCTestCase {
         XCTAssertEqual(try Budget.period(at: day(2, 29), payday: 31, calendar: calendar),
                        day(2, 29)..<day(3, 31))
     }
+
+    func testBAL002MonthlyExpenseBeyondInt64() throws {
+        let expenses: [Int64] = [.max, 1]
+        XCTAssertEqual(try BYN.remaining(opening: 0, expenses: expenses), Int64.min)
+        XCTAssertEqual(BYN.reportLabel(expenses.reduce(Decimal.zero) { $0 + Decimal($1) }),
+                       "92233720368547758,08 BYN")
+        XCTAssertEqual(BYN.reportLabel(8050), "80,50 BYN")
+        XCTAssertEqual(BYN.reportLabel(1), "0,01 BYN")
+    }
+
+    func testBAL003MinskMidnightWhileUTCDateUnchanged() throws {
+        let midnight = day(5, 14)
+        let before = midnight.addingTimeInterval(-1)
+        var utc = Calendar(identifier: .gregorian)
+        utc.timeZone = TimeZone(secondsFromGMT: 0)!
+        XCTAssertTrue(utc.isDate(before, inSameDayAs: midnight))
+        func daily(_ now: Date) throws -> Int64 {
+            let period = try Budget.period(at: now, payday: 15, calendar: calendar)
+            return try Budget.plan(balance: 10000, reserved: 0, unpaid: 0, today: now,
+                nextPayday: period.upperBound, calendar: calendar).daily
+        }
+        XCTAssertEqual(try daily(before), 5000)
+        XCTAssertEqual(try daily(midnight), 10000)
+    }
 }

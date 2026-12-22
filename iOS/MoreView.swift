@@ -1,5 +1,4 @@
 import SwiftUI
-import Combine
 import SwiftData
 
 struct MoreView: View {
@@ -48,24 +47,24 @@ struct DailyAllowance: View {
     @Query private var goals: [LocalGoal]
     @AppStorage("payday") private var payday = 0
     @Environment(\.scenePhase) private var phase
-    @State private var today = Date()
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            if payday == 0 {
-                Text("Укажите день зарплаты во вкладке «Ещё»")
-            } else if let result = estimate() {
-                Text(result).monospacedDigit().font(.headline)
-                Text("После резервов целей, без будущих платежей").font(.caption)
-            } else {
-                Text("Проверьте суммы и день зарплаты")
+        TimelineView(.everyMinute) { tick in
+            VStack(alignment: .leading, spacing: 4) {
+                if payday == 0 {
+                    Text("Укажите день зарплаты во вкладке «Ещё»")
+                } else if let result = estimate(at: tick.date) {
+                    Text(result).monospacedDigit().font(.headline)
+                    Text("После резервов целей, без будущих платежей").font(.caption)
+                } else {
+                    Text("Проверьте суммы и день зарплаты")
+                }
             }
         }
-        .onChange(of: phase) { _, value in if value == .active { today = Date() } }
-        .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in today = Date() }
+        .id(phase)
     }
 
-    private func estimate() -> String? {
+    private func estimate(at today: Date) -> String? {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(identifier: "Europe/Minsk") ?? .current
         guard let account = accounts.first,
