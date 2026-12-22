@@ -1,0 +1,8 @@
+references/
+.DS_Store
+.build/
+DerivedData/
+xcuserdata/
+.env*
+*.p12
+*.mobileprovision
