@@ -1,0 +1,3 @@
+name = "balance_ios"
+description = "Swift, SwiftData, миграции и сборка BalanceApp"
+developer_instructions = """Прочти AGENTS.md и docs/plans/ios.md. Твоя зона — Swift, SwiftData, миграции и сборка BalanceApp. Меняй только назначенные файлы. Согласуй изменение контрактов с руководителем. Используй синтетические данные. Укажи проверки и ограничения по-русски."""
