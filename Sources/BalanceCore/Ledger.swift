@@ -60,11 +60,15 @@ public struct Ledger {
 
     public func totals(in period: Range<Date>) throws -> (income: Int64, expense: Int64) {
         var income: Int64 = 0
-        var expense: Int64 = 0
+        var expense = Decimal.zero
         for event in events.values where period.contains(event.date) {
             income = try addCents(income, event.income)
-            expense = try addCents(expense, event.expense)
+            expense += Decimal(event.expense)
         }
-        return (income, expense)
+        // Refunds can cancel debits after an intermediate sum exceeds Int64.
+        guard let net = Int64(NSDecimalNumber(decimal: expense).stringValue) else {
+            throw FinanceError.overflow
+        }
+        return (income, net)
     }
 }
