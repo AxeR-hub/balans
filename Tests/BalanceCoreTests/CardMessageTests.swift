@@ -51,6 +51,14 @@ final class CardMessageTests: XCTestCase {
         XCTAssertNil(BankDraft.amount(in: text))
     }
 
+    func testBAL004RejectsFailureLabelsAcrossFormats() {
+        for marker in ["FAILED", "CANCELLED", "DENIED", "Declined", "OTKAZ", "REVERSED", "REFUND"] {
+            XCTAssertNil(BankDraft.amount(in: "Priorbank\n\(marker)\n10 BYN"))
+            XCTAssertNil(BankDraft.purchase(in: message.replacingOccurrences(of: "TEST MARKET", with: marker.uppercased())))
+        }
+        XCTAssertEqual(BankDraft.amount(in: "Priorbank\nКофейня\n10 BYN"), 1000)
+    }
+
     func testRejectsTwoMessages() {
         let text = message + "\n" + message
         XCTAssertNil(BankDraft.purchase(in: text))
