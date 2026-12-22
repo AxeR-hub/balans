@@ -48,6 +48,7 @@ struct Overview: View {
                     Section("Мой счёт · BYN") {
                         if let total = try? BYN.remaining(opening: account.opening, expenses: expenses.map(\.cents)) {
                             Text("\(BYN.format(total)) BYN")
+                                .accessibilityIdentifier("balance")
                                 .font(.largeTitle.bold()).monospacedDigit()
                                 .foregroundStyle(.tint)
                         } else {
@@ -57,6 +58,7 @@ struct Overview: View {
                 }
                 Section(accounts.isEmpty ? "Начальный остаток" : "Новый расход") {
                     TextField("Сумма в BYN", text: $amount)
+                        .accessibilityIdentifier("amount")
                         .keyboardType(.decimalPad)
                         .focused($editing)
                     if !accounts.isEmpty {
@@ -66,6 +68,7 @@ struct Overview: View {
                         Text(warning).foregroundStyle(.orange)
                     }
                     Button(accounts.isEmpty ? "Создать счёт" : "Добавить расход", action: save)
+                        .accessibilityIdentifier("save")
                         .disabled(amount.isEmpty)
                 }
                 if !accounts.isEmpty {

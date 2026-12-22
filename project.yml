@@ -16,6 +16,19 @@ targets:
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
         TARGETED_DEVICE_FAMILY: "1"
+  BalanceUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources: [UITests]
+    dependencies:
+      - target: Balance
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: by.axerhub.balance.uitests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: Balance
+        SWIFT_VERSION: "5.0"
 schemes:
   Balance:
     build:
@@ -23,3 +36,7 @@ schemes:
         Balance: all
     run:
       config: Debug
+
+    test:
+      targets:
+        - BalanceUITests
