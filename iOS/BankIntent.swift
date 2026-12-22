@@ -13,10 +13,10 @@ struct BankIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
-        guard let cents = BankDraft.amount(in: text) else {
+        guard let accepted = ImportInbox.shared.offer(message: text) else {
             return .result(dialog: "Не удалось определить сумму. Введите её вручную в приложении «Баланс».")
         }
-        guard ImportInbox.shared.offer(cents: cents) else {
+        guard accepted else {
             return .result(dialog: "Уже открыт другой черновик. Завершите его проверку и повторите команду.")
         }
         return .result(dialog: "Проверьте сумму в черновике и подтвердите операцию в приложении «Баланс».")

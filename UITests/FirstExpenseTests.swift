@@ -43,6 +43,7 @@ final class FirstExpenseTests: XCTestCase {
         tapWhenReady(app.buttons["reviewImport"])
         XCTAssertTrue(field.waitForExistence(timeout: 10))
         XCTAssertEqual(field.value as? String, "8,50")
+        XCTAssertEqual(app.textFields["note"].value as? String, "TEST MARKET")
         tapWhenReady(app.buttons["Отмена"])
         tapWhenReady(tabs["Обзор"])
         waitForBalance(balance, "19,50 BYN")

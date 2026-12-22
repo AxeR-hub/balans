@@ -88,11 +88,14 @@ struct ExpenseForm: View {
     @State private var saving = false
     @State private var problem: String?
 
-    private let imported: Int64?
+    private let imported: ExpenseDraft?
 
-    init(imported: Int64? = nil) {
+    init(imported: ExpenseDraft? = nil) {
         self.imported = imported
-        _amount = State(initialValue: imported.map(BYN.format) ?? "")
+        let initial = imported.flatMap { $0.currency == "BYN" ? BYN.format($0.cents) : nil }
+        _amount = State(initialValue: initial ?? "")
+        _note = State(initialValue: imported?.purchase?.merchant ?? "")
+        _category = State(initialValue: imported?.purchase?.category ?? "Прочее")
     }
 
     private var cents: Int64? {
@@ -103,12 +106,20 @@ struct ExpenseForm: View {
     var body: some View {
         NavigationStack {
             Form {
-                if imported != nil {
-                    Text("Сверьте сумму с покупкой. Сохранение добавит расход текущей датой. Отмена удалит черновик.")
+                if let imported {
+                    if let purchase = imported.purchase {
+                        Text("\(BYN.format(purchase.cents)) \(purchase.currency) · MCC \(purchase.mcc)")
+                        Text(purchase.date.formatted(.dateTime.day().month().year().hour().minute().second()))
+                        if purchase.currency != "BYN" {
+                            Text("Введите фактическую сумму списания в BYN по выписке. Остаток счёта не является суммой покупки.")
+                                .foregroundStyle(.orange)
+                        }
+                    }
+                    Text("Сверьте покупку. Отмена удалит черновик.")
                     if let cents, expenses.contains(where: {
-                        $0.cents == cents && abs($0.date.timeIntervalSinceNow) < 600
+                        $0.cents == cents && abs($0.date.timeIntervalSince(imported.purchase?.date ?? Date())) < 600
                     }) {
-                        Text("В последние 10 минут уже был расход на эту сумму. Проверьте, не повтор ли это.")
+                        Text("Есть похожий расход в пределах 10 минут от покупки. Проверьте, не повтор ли это.")
                             .foregroundStyle(.orange)
                     }
                 }
@@ -153,9 +164,11 @@ struct ExpenseForm: View {
         do {
             _ = try BYN.remaining(opening: account.opening, expenses: expenses.map(\.cents) + [cents])
             let writer = context
-            writer.insert(LocalExpense(cents: cents,
-                                       note: note.trimmingCharacters(in: .whitespacesAndNewlines),
-                                       category: category))
+            let entry = LocalExpense(cents: cents,
+                                     note: note.trimmingCharacters(in: .whitespacesAndNewlines),
+                                     category: category)
+            if let date = imported?.purchase?.date { entry.date = date }
+            writer.insert(entry)
             do {
                 try writer.save()
             } catch {

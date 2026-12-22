@@ -22,8 +22,8 @@ struct MoreView: View {
             Section("Команды и сообщения") {
                 Text("В «Командах» найдите действие «Разобрать банковское сообщение». Передавайте только текст уведомления о покупке. Расход появится после вашего подтверждения.")
                 Button("Проверить на примере") {
-                    let sample = "Покупка 8,50 BYN. Остаток 123 BYN"
-                    if let value = BankDraft.amount(in: sample), ImportInbox.shared.offer(cents: value) {
+                    let sample = "OPLATA: 8.50 BYN KARTA #0000 DATA 01.05.2025 09:30:00 TEST MARKET>MINSK>BY MCC:5411 OSTATOK 900.00 BYN"
+                    if ImportInbox.shared.offer(message: sample) == true {
                         demoMessage = "Пример на 8,50 BYN. Откройте черновик сверху и нажмите «Отмена», чтобы не менять баланс."
                     } else {
                         demoMessage = "Сначала проверьте предыдущий черновик."
