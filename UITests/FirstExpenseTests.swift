@@ -3,6 +3,7 @@ import XCTest
 final class FirstExpenseTests: XCTestCase {
     @MainActor
     func testExpenseSurvivesRelaunch() {
+        continueAfterFailure = false
         let app = XCUIApplication()
         app.launch()
         let field = app.textFields["amount"]
@@ -17,18 +18,46 @@ final class FirstExpenseTests: XCTestCase {
         field.tap()
         field.typeText("100")
         save.tap()
-        XCTAssertTrue(balance.waitForExistence(timeout: 5))
-        XCTAssertEqual(balance.label, "100,00 BYN")
-        field.tap()
+        waitForBalance(balance, "100,00 BYN")
+        tapWhenReady(app.buttons["addExpense"])
+        tapWhenReady(field)
         field.typeText("80,50")
-        save.tap()
-        let updated = NSPredicate(format: "label == %@", "19,50 BYN")
-        let change = expectation(for: updated, evaluatedWith: balance)
-        wait(for: [change], timeout: 5)
+        tapWhenReady(save)
+        waitForBalance(balance, "19,50 BYN")
+
         app.terminate()
         app.launch()
-        XCTAssertTrue(balance.waitForExistence(timeout: 10))
-        XCTAssertEqual(balance.label, "19,50 BYN")
-        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "Расход")).firstMatch.exists)
+        let tabs = app.tabBars.buttons
+        tapWhenReady(tabs["Обзор"])
+        waitForBalance(balance, "19,50 BYN")
+        tapWhenReady(tabs["Операции"])
+        let expense = app.staticTexts.containing(
+            NSPredicate(format: "label CONTAINS %@", "Расход")
+        ).firstMatch
+        XCTAssertTrue(expense.waitForExistence(timeout: 10))
+        tapWhenReady(tabs["Аналитика"])
+        waitForBalance(app.staticTexts["monthlyExpense"], "80,50 BYN")
+        tapWhenReady(tabs["Цели"])
+        tapWhenReady(tabs["Ещё"])
+        tapWhenReady(tabs["Обзор"])
+        waitForBalance(balance, "19,50 BYN")
+    }
+
+    @MainActor
+    private func tapWhenReady(_ element: XCUIElement) {
+        let ready = NSPredicate { object, _ in
+            guard let item = object as? XCUIElement else { return false }
+            return item.exists && item.isHittable && item.isEnabled
+        }
+        let condition = expectation(for: ready, evaluatedWith: element)
+        wait(for: [condition], timeout: 15)
+        element.tap()
+    }
+
+    @MainActor
+    private func waitForBalance(_ element: XCUIElement, _ value: String) {
+        let matches = NSPredicate(format: "exists == true AND label == %@", value)
+        let condition = expectation(for: matches, evaluatedWith: element)
+        wait(for: [condition], timeout: 10)
     }
 }

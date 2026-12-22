@@ -1,0 +1,155 @@
+import SwiftUI
+import SwiftData
+
+private func symbol(_ category: String) -> (String, Color) {
+    switch category {
+    case "Продукты": return ("cart.fill", emerald)
+    case "Транспорт": return ("car.fill", .blue)
+    case "Кафе": return ("cup.and.saucer.fill", .yellow)
+    case "Дом": return ("house.fill", .pink)
+    case "Здоровье": return ("heart.fill", .orange)
+    default: return ("creditcard.fill", .purple)
+    }
+}
+
+private let categories = ["Продукты", "Транспорт", "Кафе", "Дом", "Здоровье", "Прочее"]
+private let emerald = Color(red: 0.18, green: 0.86, blue: 0.63)
+private let graphite = Color(red: 0.07, green: 0.09, blue: 0.11)
+
+struct OperationsView: View {
+    @Query(sort: \LocalExpense.date, order: .reverse) private var expenses: [LocalExpense]
+    @State private var search = ""
+    @State private var category = "Все"
+    @State private var adding = false
+
+    private var results: [LocalExpense] {
+        let term = search.trimmingCharacters(in: .whitespacesAndNewlines)
+        return expenses.filter { item in
+            (category == "Все" || category == item.category) &&
+            (term.isEmpty || (item.note.isEmpty ? "Расход" : item.note).localizedStandardContains(term)
+             || item.category.localizedStandardContains(term)
+             || BYN.format(item.cents).localizedStandardContains(term))
+        }
+    }
+
+    var body: some View {
+        let rows = results
+        List {
+            Picker("Категория", selection: $category) {
+                ForEach(["Все"] + categories, id: \.self) { Text($0) }
+            }
+            if rows.isEmpty {
+                ContentUnavailableView(expenses.isEmpty ? "Пока нет расходов" : "Ничего не найдено",
+                                       systemImage: "list.bullet")
+            }
+            ForEach(rows) { item in
+                HStack(spacing: 12) {
+                    let icon = symbol(item.category)
+                    Image(systemName: icon.0)
+                        .foregroundStyle(icon.1)
+                        .frame(width: 40, height: 40)
+                        .background(icon.1.opacity(0.14), in: RoundedRectangle(cornerRadius: 12))
+                        .accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(item.note.isEmpty ? "Расход" : item.note).font(.headline)
+                        Text(item.category).foregroundStyle(.secondary)
+                        Text(item.date, style: .date).font(.caption).foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    Text("−\(BYN.format(item.cents)) BYN").monospacedDigit()
+                        .minimumScaleFactor(0.7)
+                }
+                .padding(.vertical, 4)
+            }
+        }
+        .scrollContentBackground(.hidden)
+        .background(graphite)
+        .navigationTitle("Операции")
+        .searchable(text: $search, prompt: "Описание, категория или сумма")
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                Button("Добавить расход", systemImage: "plus") { adding = true }
+            }
+        }
+        .tint(emerald)
+        .environment(\.colorScheme, .dark)
+        .sheet(isPresented: $adding) { ExpenseForm() }
+    }
+}
+
+struct ExpenseForm: View {
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.modelContext) private var context
+    @Query private var accounts: [LocalAccount]
+    @Query private var expenses: [LocalExpense]
+    @State private var amount = ""
+    @State private var note = ""
+    @State private var category = "Прочее"
+    @State private var saving = false
+    @State private var problem: String?
+
+    private var cents: Int64? {
+        guard let value = try? BYN.parse(amount), value > 0 else { return nil }
+        return value
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                TextField("Сумма в BYN", text: $amount)
+                    .keyboardType(.decimalPad)
+                    .accessibilityIdentifier("amount")
+                TextField("Описание", text: $note)
+                    .accessibilityIdentifier("note")
+                Picker("Категория", selection: $category) {
+                    ForEach(categories, id: \.self) { Text($0) }
+                }
+                if !amount.isEmpty && cents == nil {
+                    Text("Введите положительную сумму в BYN.").foregroundStyle(.orange)
+                }
+                if let problem { Text(problem).foregroundStyle(.orange) }
+            }
+            .scrollContentBackground(.hidden)
+            .background(graphite)
+            .navigationTitle("Новый расход")
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Отмена") { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Сохранить") { save() }
+                        .disabled(saving || cents == nil)
+                        .accessibilityIdentifier("save")
+                }
+            }
+        }
+        .tint(emerald)
+        .preferredColorScheme(.dark)
+    }
+
+    private func save() {
+        guard !saving, let cents else { return }
+        guard let account = accounts.first else {
+            problem = "Сначала создайте счёт."
+            return
+        }
+        saving = true
+        do {
+            _ = try BYN.remaining(opening: account.opening, expenses: expenses.map(\.cents) + [cents])
+            let writer = context
+            writer.insert(LocalExpense(cents: cents,
+                                       note: note.trimmingCharacters(in: .whitespacesAndNewlines),
+                                       category: category))
+            do {
+                try writer.save()
+            } catch {
+                writer.rollback()
+                throw error
+            }
+            dismiss()
+        } catch {
+            saving = false
+            problem = "Не удалось сохранить расход. Проверьте сумму и повторите попытку."
+        }
+    }
+}
