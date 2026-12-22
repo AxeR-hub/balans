@@ -1,0 +1,16 @@
+name: Balance
+on:
+  push:
+    branches: [main, feature/first-expense]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: swift test
