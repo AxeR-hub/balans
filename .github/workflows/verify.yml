@@ -40,7 +40,8 @@ jobs:
               assert role["name"] == "balance_" + path.stem
               assert role["description"].strip() and role["developer_instructions"].strip()
               if path.stem == "hunter":
-                  assert role["sandbox_mode"] == "read-only"
+                  assert role["features"]["shell_tool"] is False
+                  assert role["features"]["request_permissions_tool"] is False
           for name in ("balance-triage", "balance-fix"):
               skill = (Path(".agents/skills") / name / "SKILL.md").read_text()
               assert skill.startswith(f"---\nname: {name}\ndescription: ")
@@ -64,4 +65,4 @@ jobs:
             echo 'Original failure was not reproduced'
             exit 1
           fi
-          grep -i 'testBAL001RefundDoesNotCauseIntermediateOverflow.*overflow' "$RUNNER_TEMP/before.log"
+          grep -F 'testBAL001RefundDoesNotCauseIntermediateOverflow : threw error "overflow"' "$RUNNER_TEMP/before.log"
