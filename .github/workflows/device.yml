@@ -15,17 +15,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Generate project
-        timeout-minutes: 5
-        env:
-          HOMEBREW_NO_AUTO_UPDATE: '1'
-          HOMEBREW_NO_INSTALL_CLEANUP: '1'
-        run: |
-          set -euo pipefail
-          xcodebuild -version
-          command -v xcodegen || brew install --force-bottle xcodegen
-          xcodegen --version
-          xcodegen generate
+      - run: xcodebuild -list -project Balance.xcodeproj
       - name: Build unsigned iPhone app
         run: |
           set -euo pipefail

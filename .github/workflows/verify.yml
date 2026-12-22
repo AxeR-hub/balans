@@ -14,12 +14,7 @@ jobs:
         with:
           persist-credentials: false
       - run: swift test
-      - run: command -v xcodegen || brew install --force-bottle xcodegen
-        timeout-minutes: 5
-        env:
-          HOMEBREW_NO_AUTO_UPDATE: '1'
-          HOMEBREW_NO_INSTALL_CLEANUP: '1'
-      - run: xcodegen generate
+      - run: xcodebuild -list -project Balance.xcodeproj
       - name: Test first expense on a fresh iPhone simulator
         run: |
           set -euo pipefail
