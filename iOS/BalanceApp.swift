@@ -89,6 +89,9 @@ private struct BalanceRoot: View {
                     .tabItem { Label("Ещё", systemImage: "ellipsis") }
             }
             .background(graphite)
+            .safeAreaInset(edge: .top) {
+                PendingImport(inbox: ImportInbox.shared)
+            }
         }
     }
 

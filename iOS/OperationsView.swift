@@ -88,6 +88,13 @@ struct ExpenseForm: View {
     @State private var saving = false
     @State private var problem: String?
 
+    private let imported: Int64?
+
+    init(imported: Int64? = nil) {
+        self.imported = imported
+        _amount = State(initialValue: imported.map(BYN.format) ?? "")
+    }
+
     private var cents: Int64? {
         guard let value = try? BYN.parse(amount), value > 0 else { return nil }
         return value
@@ -96,6 +103,15 @@ struct ExpenseForm: View {
     var body: some View {
         NavigationStack {
             Form {
+                if imported != nil {
+                    Text("Сверьте сумму с покупкой. Сохранение добавит расход текущей датой. Отмена удалит черновик.")
+                    if let cents, expenses.contains(where: {
+                        $0.cents == cents && abs($0.date.timeIntervalSinceNow) < 600
+                    }) {
+                        Text("В последние 10 минут уже был расход на эту сумму. Проверьте, не повтор ли это.")
+                            .foregroundStyle(.orange)
+                    }
+                }
                 TextField("Сумма в BYN", text: $amount)
                     .keyboardType(.decimalPad)
                     .accessibilityIdentifier("amount")
@@ -111,7 +127,7 @@ struct ExpenseForm: View {
             }
             .scrollContentBackground(.hidden)
             .background(graphite)
-            .navigationTitle("Новый расход")
+            .navigationTitle(imported == nil ? "Новый расход" : "Проверка суммы")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Отмена") { dismiss() }

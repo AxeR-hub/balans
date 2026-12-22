@@ -4,6 +4,8 @@ import SwiftData
 struct MoreView: View {
     @AppStorage("payday") private var payday = 0
 
+    @State private var demoMessage = ""
+
     var body: some View {
         Form {
             Section {
@@ -16,6 +18,19 @@ struct MoreView: View {
                 Text("Планирование")
             } footer: {
                 Text("В коротком месяце используем последний день. Зарплата не зачисляется автоматически.")
+            }
+            Section("Команды и сообщения") {
+                Text("В «Командах» найдите действие «Разобрать банковское сообщение». Передавайте только текст уведомления о покупке. Расход появится после вашего подтверждения.")
+                Button("Проверить на примере") {
+                    let sample = "Покупка 8,50 BYN. Остаток 123 BYN"
+                    if let value = BankDraft.amount(in: sample), ImportInbox.shared.offer(cents: value) {
+                        demoMessage = "Пример на 8,50 BYN. Откройте черновик сверху и нажмите «Отмена», чтобы не менять баланс."
+                    } else {
+                        demoMessage = "Сначала проверьте предыдущий черновик."
+                    }
+                }
+                .accessibilityIdentifier("demoImport")
+                if !demoMessage.isEmpty { Text(demoMessage).font(.footnote) }
             }
             Section("Счёт") {
                 LabeledContent("Валюта", value: "BYN")
