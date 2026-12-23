@@ -26,10 +26,18 @@ struct MoreView: View {
                     if ImportInbox.shared.offer(message: sample) == true {
                         demoMessage = "Пример на 8,50 BYN. Откройте черновик сверху и нажмите «Отмена», чтобы не менять баланс."
                     } else {
-                        demoMessage = "Сначала проверьте предыдущий черновик."
+                        demoMessage = "Черновик не принят. Проверьте очередь и повторите."
                     }
                 }
                 .accessibilityIdentifier("demoImport")
+                #if DEBUG
+                if ProcessInfo.processInfo.arguments.contains("-testImportQueue") {
+                    Button("Второй тестовый импорт") {
+                        _ = ImportInbox.shared.offer(message: "OPLATA: 12.30 BYN KARTA #0000 DATA 01.05.2025 12:45:00 TEST CAFE>MINSK>BY MCC:5812 OSTATOK 887.70 BYN")
+                    }
+                    .accessibilityIdentifier("secondImport")
+                }
+                #endif
                 if !demoMessage.isEmpty { Text(demoMessage).font(.footnote) }
             }
             Section("Счёт") {

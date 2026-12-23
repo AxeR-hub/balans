@@ -13,6 +13,7 @@ final class LocalExpense {
     var date: Date
     var note: String
 
+    var importDraftID: UUID?
     var category: String = "Прочее"
 
     init(cents: Int64, note: String, category: String = "Прочее") {

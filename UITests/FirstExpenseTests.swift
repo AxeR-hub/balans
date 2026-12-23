@@ -5,6 +5,7 @@ final class FirstExpenseTests: XCTestCase {
     func testExpenseSurvivesRelaunch() {
         continueAfterFailure = false
         let app = XCUIApplication()
+        app.launchArguments.append("-testImportQueue")
         app.launch()
         let field = app.textFields["amount"]
         let save = app.buttons["save"]
@@ -47,6 +48,33 @@ final class FirstExpenseTests: XCTestCase {
         tapWhenReady(app.buttons["Отмена"])
         tapWhenReady(tabs["Обзор"])
         waitForBalance(balance, "19,50 BYN")
+
+        // BAL-005: two independent arrivals before reviewing either one.
+        tapWhenReady(tabs["Ещё"])
+        tapWhenReady(app.buttons["demoImport"])
+        tapWhenReady(app.buttons["secondImport"])
+        let review = app.buttons["reviewImport"]
+        let two = expectation(for: NSPredicate(format: "label CONTAINS %@", "(2)"),
+                              evaluatedWith: review)
+        wait(for: [two], timeout: 10)
+        app.terminate()
+        app.launch()
+        waitForBalance(balance, "19,50 BYN")
+        tapWhenReady(review)
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        XCTAssertEqual(field.value as? String, "8,50")
+        tapWhenReady(save)
+        waitForBalance(balance, "11,00 BYN")
+        app.terminate()
+        app.launch()
+        tapWhenReady(review)
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        XCTAssertEqual(field.value as? String, "12,30")
+        XCTAssertEqual(app.textFields["note"].value as? String, "TEST CAFE")
+        tapWhenReady(app.buttons["Отмена"])
+        let removed = expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: review)
+        wait(for: [removed], timeout: 10)
+        waitForBalance(balance, "11,00 BYN")
     }
 
     @MainActor

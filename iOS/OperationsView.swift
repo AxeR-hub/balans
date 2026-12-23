@@ -141,7 +141,7 @@ struct ExpenseForm: View {
             .navigationTitle(imported == nil ? "Новый расход" : "Проверка суммы")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Отмена") { dismiss() }
+                    Button("Отмена") { finishDraft() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Сохранить") { save() }
@@ -154,6 +154,14 @@ struct ExpenseForm: View {
         .preferredColorScheme(.dark)
     }
 
+    private func finishDraft() {
+        if let id = imported?.id, !ImportInbox.shared.finish(id: id) {
+            problem = "Не удалось обновить очередь. Разблокируйте устройство и повторите."
+            return
+        }
+        dismiss()
+    }
+
     private func save() {
         guard !saving, let cents else { return }
         guard let account = accounts.first else {
@@ -162,12 +170,22 @@ struct ExpenseForm: View {
         }
         saving = true
         do {
+            if let id = imported?.id {
+                // Recover if SwiftData committed but the process exited before dequeue.
+                let request = FetchDescriptor<LocalExpense>()
+                if try context.fetch(request).contains(where: { $0.importDraftID == id }) {
+                    saving = false
+                    finishDraft()
+                    return
+                }
+            }
             _ = try BYN.remaining(opening: account.opening, expenses: expenses.map(\.cents) + [cents])
             let writer = context
             let entry = LocalExpense(cents: cents,
                                      note: note.trimmingCharacters(in: .whitespacesAndNewlines),
                                      category: category)
             if let date = imported?.purchase?.date { entry.date = date }
+            entry.importDraftID = imported?.id
             writer.insert(entry)
             do {
                 try writer.save()
@@ -175,7 +193,7 @@ struct ExpenseForm: View {
                 writer.rollback()
                 throw error
             }
-            dismiss()
+            finishDraft()
         } catch {
             saving = false
             problem = "Не удалось сохранить расход. Проверьте сумму и повторите попытку."

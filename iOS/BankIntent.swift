@@ -17,9 +17,9 @@ struct BankIntent: AppIntent {
             return .result(dialog: "Не удалось определить сумму. Введите её вручную в приложении «Баланс».")
         }
         guard accepted else {
-            return .result(dialog: "Уже открыт другой черновик. Завершите его проверку и повторите команду.")
+            return .result(dialog: "Черновик не принят. Разблокируйте устройство, проверьте очередь и повторите команду.")
         }
-        return .result(dialog: "Проверьте сумму в черновике и подтвердите операцию в приложении «Баланс».")
+        return .result(dialog: "Черновик в очереди «Баланса». Проверьте его перед сохранением.")
     }
 }
 
@@ -38,8 +38,8 @@ struct WalletAmountIntent: AppIntent {
             return .result(dialog: "Нужна положительная сумма в BYN или Br. Проверьте валюту покупки.")
         }
         guard ImportInbox.shared.offer(cents: cents) else {
-            return .result(dialog: "Сначала проверьте предыдущий черновик.")
+            return .result(dialog: "Черновик не принят. Разблокируйте устройство, проверьте очередь и повторите команду.")
         }
-        return .result(dialog: "Проверьте сумму в приложении перед сохранением.")
+        return .result(dialog: "Черновик в очереди «Баланса». Проверьте его перед сохранением.")
     }
 }

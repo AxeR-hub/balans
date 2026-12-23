@@ -59,7 +59,7 @@ public enum BankDraft {
         return cents
     }
 
-    public struct Purchase: Equatable, Sendable {
+    public struct Purchase: Equatable, Sendable, Codable {
         public let cents: Int64
         public let currency: String
         public let merchant: String
