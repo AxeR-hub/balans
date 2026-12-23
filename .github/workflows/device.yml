@@ -2,6 +2,12 @@ name: Device IPA
 on:
   push:
     branches: [feature/first-expense]
+    paths-ignore:
+      - 'docs/**'
+      - '*.md'
+      - '.github/workflows/verify.yml'
+      - 'Tests/**'
+      - 'UITests/**'
   workflow_dispatch:
 
 permissions:
