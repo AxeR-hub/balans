@@ -93,10 +93,20 @@ final class ImportInbox: ObservableObject {
         return persist(queue + [draft])
     }
 
+    #if DEBUG
+    private var simulateCleanupFailure = ProcessInfo.processInfo.arguments.contains("-testQueueCleanupFailure")
+    #endif
+
     func finish(id: UUID) -> Bool {
         reload()
         guard !unavailable else { return false }
         guard queue.first?.id == id else { return !queue.contains { $0.id == id } }
+        #if DEBUG
+        if simulateCleanupFailure {
+            simulateCleanupFailure = false
+            return false
+        }
+        #endif
         return persist(Array(queue.dropFirst()))
     }
 

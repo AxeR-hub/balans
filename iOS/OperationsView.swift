@@ -86,6 +86,7 @@ struct ExpenseForm: View {
     @State private var note = ""
     @State private var category = "Прочее"
     @State private var saving = false
+    @State private var cleanupOnly = false
     @State private var problem: String?
 
     private let imported: ExpenseDraft?
@@ -106,7 +107,10 @@ struct ExpenseForm: View {
     var body: some View {
         NavigationStack {
             Form {
-                if let imported {
+                if cleanupOnly {
+                    Text("Расход уже записан. Разблокируйте устройство и нажмите «Завершить», чтобы убрать черновик без повторного списания.")
+                        .accessibilityIdentifier("cleanupNotice")
+                } else if let imported {
                     if let purchase = imported.purchase {
                         Text("\(BYN.format(purchase.cents)) \(purchase.currency) · MCC \(purchase.mcc)")
                         Text(purchase.date.formatted(.dateTime.day().month().year().hour().minute().second()))
@@ -136,16 +140,26 @@ struct ExpenseForm: View {
                 }
                 if let problem { Text(problem).foregroundStyle(.orange) }
             }
+            .disabled(cleanupOnly)
+            .onAppear {
+                if let id = imported?.id, expenses.contains(where: { $0.importDraftID == id }) {
+                    cleanupOnly = true
+                }
+            }
             .scrollContentBackground(.hidden)
             .background(graphite)
             .navigationTitle(imported == nil ? "Новый расход" : "Проверка суммы")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Отмена") { finishDraft() }
+                    if !cleanupOnly {
+                        Button("Отмена") { finishDraft() }
+                    }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Сохранить") { save() }
-                        .disabled(saving || cents == nil)
+                    Button(cleanupOnly ? "Завершить" : "Сохранить") {
+                        if cleanupOnly { finishDraft() } else { save() }
+                    }
+                        .disabled(saving || (!cleanupOnly && cents == nil))
                         .accessibilityIdentifier("save")
                 }
             }
@@ -156,7 +170,8 @@ struct ExpenseForm: View {
 
     private func finishDraft() {
         if let id = imported?.id, !ImportInbox.shared.finish(id: id) {
-            problem = "Не удалось обновить очередь. Разблокируйте устройство и повторите."
+            saving = false
+            problem = cleanupOnly ? nil : "Не удалось обновить очередь. Разблокируйте устройство и повторите."
             return
         }
         dismiss()
@@ -175,6 +190,7 @@ struct ExpenseForm: View {
                 let request = FetchDescriptor<LocalExpense>()
                 if try context.fetch(request).contains(where: { $0.importDraftID == id }) {
                     saving = false
+                    cleanupOnly = true
                     finishDraft()
                     return
                 }
@@ -193,6 +209,7 @@ struct ExpenseForm: View {
                 writer.rollback()
                 throw error
             }
+            cleanupOnly = imported != nil
             finishDraft()
         } catch {
             saving = false
